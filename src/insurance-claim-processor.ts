@@ -1,0 +1,3 @@
+class InsuranceClaimProcessor {
+  constructor() {}
+}
