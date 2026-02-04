@@ -48,6 +48,8 @@ const examplePolicies: Policy[] = [
   },
 ];
 
+const DEDUCTIBLE = 500;
+
 export function submitClaim(claim: Claim): ClaimEvaluation {
   const policy = examplePolicies.find(p => p.policyId === claim.policyId);
 
@@ -55,23 +57,48 @@ export function submitClaim(claim: Claim): ClaimEvaluation {
     throw new Error('Invalid policy id');
   }
 
-  let approved = false;
-  let reasonCode = ClaimExplanationCode.PolicyInactive;
+  let approved = true;
+  let reasonCode = ClaimExplanationCode.Approved;
 
   const dateCovered = isIncidentDateCovered(claim.incidentDate, policy.startDate, policy.endDate);
+  const incidentTypeCovered = isIncidentTypeCovered(claim.incidentType, policy.coveredIncidents);
 
-  if (dateCovered) {
-    approved = true;
-    reasonCode = ClaimExplanationCode.Approved;
+  if (!dateCovered) {
+    return {
+      approved: false,
+      reasonCode: ClaimExplanationCode.PolicyInactive,
+      payout: 0
+    }
+  }
+
+  if (!incidentTypeCovered) {
+    return {
+      approved: false,
+      reasonCode: ClaimExplanationCode.NotCovered,
+      payout: 0
+    }
+  }
+
+  let payout = claim.amountClaimed - DEDUCTIBLE;
+  if (payout > policy.coverageLimit) {
+    payout = policy.coverageLimit;
+  }
+
+  if (payout <= 0) {
+    reasonCode = ClaimExplanationCode.ZeroPayout
   }
 
   return {
     approved,
-    payout: 0,
     reasonCode,
+    payout,
   }
 }
 
 function isIncidentDateCovered(incidentDate: Date, policyStartDate: Date, policyEndDate: Date): boolean {
   return incidentDate > policyStartDate && incidentDate < policyEndDate;
+}
+
+function isIncidentTypeCovered(incidentType: IncidentType, coveredIncidents: IncidentType[]) {
+  return coveredIncidents.includes(incidentType);
 }
