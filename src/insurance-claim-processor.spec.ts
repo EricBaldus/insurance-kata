@@ -1,4 +1,5 @@
-import {Claim, ClaimExplanationCode, submitClaim} from "./insurance-claim-processor";
+import {submitClaim} from "./insurance-claim-processor";
+import {Claim, ClaimExplanationCode} from "./types";
 
 describe('insurance-claim-processor', () => {
   it('should have working test', () => {
